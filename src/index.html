@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Temperature Anomaly Map</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a1a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 100, 50, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 70%, rgba(0, 100, 255, 0.05) 0%, transparent 50%);
+            animation: bgRotate 30s linear infinite;
+        }
+
+        @keyframes bgRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: particleFloat 15s infinite;
+        }
+
+        @keyframes particleFloat {
+            0%, 100% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-10vh) scale(1);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 10px;
+            max-width: 100%;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 15px 10px;
+            background: linear-gradient(180deg, rgba(20, 20, 40, 0.9) 0%, transparent 100%);
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.3);
+        }
+
+        .header .subtitle {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* Year display */
+        .year-display {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .year-value {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 40px rgba(255, 107, 107, 0.5);
+            transition: color 0.3s ease;
+        }
+
+        .anomaly-value {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-top: 5px;
+            transition: color 0.3s ease;
+        }
+
+        .anomaly-label {
+            font-size: 0.9rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* Map container */
+        .map-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            position: relative;
+        }
+
+        #mapCanvas {
+            width: 100%;
+            max-width: 600px;
+            border-radius: 10px;
+            box-shadow: 0 0 40px rgba(0, 100, 255, 0.2);
+            transition: box-shadow 0.5s ease;
+        }
+
+        #mapCanvas.hot {
+            box-shadow: 0 0 60px rgba(255, 100, 50, 0.4),
+                        0 0 100px rgba(255, 50, 0, 0.2);
+        }
+
+        #mapCanvas.cold {
+            box-shadow: 0 0 60px rgba(50, 150, 255, 0.4),
+                        0 0 100px rgba(0, 100, 255, 0.2);
+        }
+
+        /* Graph container */
+        .graph-container {
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        #graphCanvas {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            display: block;
+            border-radius: 8px;
+            background: rgba(20, 20, 40, 0.5);
+        }
+
+        /* Color legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            font-size: 0.75rem;
+        }
+
+        .legend-gradient {
+            width: 150px;
+            height: 15px;
+            background: linear-gradient(90deg, #0066ff, #00aaff, #ffffff, #ffaa00, #ff4400, #990000);
+            border-radius: 3px;
+        }
+
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            width: 150px;
+            font-size: 0.65rem;
+            color: #888;
+        }
+
+        /* Controls */
+        .controls {
+            padding: 15px;
+            background: rgba(20, 20, 40, 0.8);
+            border-radius: 15px;
+            margin: 10px;
+        }
+
+        .slider-container {
+            margin-bottom: 15px;
+        }
+
+        .slider-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: linear-gradient(90deg, #333, #555);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+        }
+
+        .button-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(100, 100, 120, 0.5);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(100, 100, 120, 0.8);
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .speed-control label {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .speed-control select {
+            padding: 8px 15px;
+            background: rgba(50, 50, 70, 0.8);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* Loading */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 107, 107, 0.3);
+            border-top-color: #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            .year-value {
+                font-size: 3rem;
+            }
+            .anomaly-value {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                max-width: 500px;
+                margin: 0 auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="particles" id="particles"></div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="container">
+        <header class="header">
+            <h1>World Temperature Anomaly</h1>
+            <p class="subtitle">Global Warming Visualization (1880-2020)</p>
+        </header>
+
+        <div class="year-display">
+            <div class="year-value" id="yearValue">1880</div>
+            <div class="anomaly-value" id="anomalyValue">-0.16°C</div>
+            <div class="anomaly-label">Global Temperature Anomaly (vs 1951-1980 avg)</div>
+        </div>
+
+        <div class="map-container">
+            <canvas id="mapCanvas"></canvas>
+        </div>
+
+        <div class="legend">
+            <span>-2°C</span>
+            <div class="legend-gradient"></div>
+            <span>+2°C</span>
+        </div>
+
+        <div class="graph-container">
+            <canvas id="graphCanvas" height="120"></canvas>
+        </div>
+
+        <div class="controls">
+            <div class="slider-container">
+                <label>Year: <span id="sliderYear">1880</span></label>
+                <input type="range" id="yearSlider" min="1880" max="2025" value="1880">
+            </div>
+
+            <div class="button-row">
+                <button class="btn btn-primary" id="playBtn">▶ Play</button>
+                <button class="btn btn-secondary" id="resetBtn">⟲ Reset</button>
+            </div>
+
+            <div class="speed-control">
+                <label>Speed:</label>
+                <select id="speedSelect">
+                    <option value="500">Slow</option>
+                    <option value="200" selected>Normal</option>
+                    <option value="100">Fast</option>
+                    <option value="50">Very Fast</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

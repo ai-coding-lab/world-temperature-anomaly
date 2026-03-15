@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Temperature Anomaly - Summary</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+            padding: 30px 20px;
+            background: linear-gradient(-45deg, #0a0a1a, #1a1a3e, #0f1a40, #0a0a1a);
+            background-size: 400% 400%;
+            animation: gradientMove 8s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .container {
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Title */
+        .title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Diagram */
+        .diagram {
+            margin-bottom: 25px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeSlideIn 0.4s ease forwards;
+            animation-delay: 1s;
+        }
+
+        .diagram svg {
+            width: 200px;
+            height: 200px;
+            filter: drop-shadow(0 0 20px rgba(255, 107, 107, 0.3));
+        }
+
+        /* Description */
+        .description {
+            font-size: 1.1rem;
+            color: #ccc;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeSlideIn 0.4s ease forwards;
+            animation-delay: 1s;
+        }
+
+        /* Prompt box */
+        .prompt-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: left;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeSlideIn 0.4s ease forwards;
+            animation-delay: 2s;
+        }
+
+        .prompt-box h2 {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .prompt-box ul {
+            list-style: none;
+        }
+
+        .prompt-box li {
+            padding: 10px 0;
+            padding-left: 25px;
+            position: relative;
+            color: #ddd;
+            font-size: 0.95rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .prompt-box li:last-child {
+            border-bottom: none;
+        }
+
+        .prompt-box li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            border-radius: 50%;
+        }
+
+        .prompt-box li:nth-child(1) {
+            animation: fadeSlideIn 0.4s ease forwards;
+            animation-delay: 3s;
+        }
+
+        .prompt-box li:nth-child(2) {
+            animation: fadeSlideIn 0.4s ease forwards;
+            animation-delay: 4s;
+        }
+
+        .prompt-box li:nth-child(3) {
+            animation: fadeSlideIn 0.4s ease forwards;
+            animation-delay: 5s;
+        }
+
+        @keyframes fadeSlideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Globe animation */
+        .globe-base {
+            fill: #0d1a2d;
+            stroke: #1a3a5c;
+            stroke-width: 2;
+        }
+
+        .continent {
+            fill: #2a4a6a;
+            stroke: none;
+        }
+
+        .heat-overlay {
+            fill: url(#heatGradient);
+            opacity: 0;
+            animation: heatPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes heatPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+        }
+
+        .temp-line {
+            fill: none;
+            stroke: #ff6b6b;
+            stroke-width: 2;
+            stroke-dasharray: 200;
+            stroke-dashoffset: 200;
+            animation: drawLine 3s ease forwards infinite;
+        }
+
+        @keyframes drawLine {
+            0% { stroke-dashoffset: 200; }
+            50% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        .glow-circle {
+            fill: none;
+            stroke: rgba(255, 107, 107, 0.5);
+            stroke-width: 3;
+            animation: glowPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% {
+                stroke-width: 3;
+                stroke: rgba(255, 107, 107, 0.3);
+            }
+            50% {
+                stroke-width: 6;
+                stroke: rgba(255, 107, 107, 0.6);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">World Temperature Anomaly</h1>
+
+        <div class="diagram">
+            <svg viewBox="0 0 200 200">
+                <defs>
+                    <radialGradient id="heatGradient" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" style="stop-color:#ff4400;stop-opacity:0.8" />
+                        <stop offset="100%" style="stop-color:#ff4400;stop-opacity:0" />
+                    </radialGradient>
+                </defs>
+
+                <!-- Globe -->
+                <circle cx="100" cy="100" r="70" class="globe-base"/>
+
+                <!-- Simplified continents -->
+                <ellipse cx="70" cy="80" rx="25" ry="20" class="continent"/>
+                <ellipse cx="130" cy="90" rx="30" ry="25" class="continent"/>
+                <ellipse cx="100" cy="130" rx="15" ry="20" class="continent"/>
+                <ellipse cx="60" cy="120" rx="12" ry="15" class="continent"/>
+
+                <!-- Heat overlay -->
+                <circle cx="100" cy="100" r="70" class="heat-overlay"/>
+
+                <!-- Glow effect -->
+                <circle cx="100" cy="100" r="75" class="glow-circle"/>
+
+                <!-- Temperature trend line -->
+                <path d="M 30 180 Q 60 175 80 170 T 120 150 T 160 120 T 180 80" class="temp-line"/>
+            </svg>
+        </div>
+
+        <p class="description">
+            1880年から現在まで、<br>
+            地球温暖化の進行を地図とグラフで観察
+        </p>
+
+        <div class="prompt-box">
+            <h2>プロンプト(要約)</h2>
+            <ul>
+                <li>世界地図上に気温偏差をヒートマップで表示</li>
+                <li>年ごとのアニメーション + 再生/速度コントロール</li>
+                <li>全球平均気温偏差のグラフを併置</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>
